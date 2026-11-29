@@ -1,22 +1,21 @@
 # SQL Server Helper Library
 
-## Latest 
+## Version 2.1
 * Support protocol prefix such as `tcp:server.domain.com`.  Supported protocols are `tcp`, `np` (named pipes), and `lpc` (shared memory).  The GO MSSQL driver defaults to TCP/IP.
 * If you want named pipes or shared memory, you must import packages to support them.  You should do this everywhere you import the GO MSSQL driver.
-
 	```go
 	_ "github.com/microsoft/go-mssqldb/namedpipe"
 	_ "github.com/microsoft/go-mssqldb/sharedmemory"
 	```
+* Update GO version and dependencies
+* Add Trust Server Certificate property
 
 ## Version 2
 Starting in version 2.0
 * `github.com/microsoft/go-mssqldb` replaces `github.com/denisenkom/go-mssqldb`
 * The driver name changes from "mssql" to "sqlserver".  This means that parameters should be specified as @p1 (for place holders) or @NamedParameter (for named parameters).
 
-### Version 2.1
-* Update GO version and dependencies
-* Add Trust Server Certificate property
+
 
 ## Documentation
 
