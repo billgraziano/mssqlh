@@ -14,6 +14,10 @@ Starting in version 2.0
 * `github.com/microsoft/go-mssqldb` replaces `github.com/denisenkom/go-mssqldb`
 * The driver name changes from "mssql" to "sqlserver".  This means that parameters should be specified as @p1 (for place holders) or @NamedParameter (for named parameters).
 
+### Version 2.1
+* Update GO version and dependencies
+* Add Trust Server Certificate property
+
 ## Documentation
 
 Package `mssqlh` provides connection string building and helper routines for working with Microsoft SQL Server.

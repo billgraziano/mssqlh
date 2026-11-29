@@ -80,7 +80,12 @@ func (c Connection) String() string {
 // replaced with "redacted".  Optionally, you can specify
 // how many characters of the password to include
 func (c Connection) Redacted(n int) string {
+
 	c.setDefaults()
+	// never show the whole password
+	// must not be negative
+	n = max(min(n, len(c.Password)-1), 0)
+
 	if c.Password == "" {
 		return c.String()
 	}
