@@ -36,6 +36,8 @@ func TestODBCString(t *testing.T) {
 		{"encrypt-mandatory", Connection{Encrypt: EncryptMandatory}, "Driver={SQL Server Native Client 11.0}; Server=localhost; Trusted_Connection=Yes; Encrypt=Mandatory;"},
 		{"encrypt-optional", Connection{Encrypt: EncryptOptional}, "Driver={SQL Server Native Client 11.0}; Server=localhost; Trusted_Connection=Yes; Encrypt=Optional;"},
 		{"encrypt-other", Connection{Encrypt: "other"}, "Driver={SQL Server Native Client 11.0}; Server=localhost; Trusted_Connection=Yes; Encrypt=other;"},
+		{"trust-true", Connection{TrustServerCertificate: new(true)}, "Driver={SQL Server Native Client 11.0}; Server=localhost; Trusted_Connection=Yes; TrustServerCertificate=Yes;"},
+		{"trust-false", Connection{TrustServerCertificate: new(false)}, "Driver={SQL Server Native Client 11.0}; Server=localhost; Trusted_Connection=Yes; TrustServerCertificate=No;"},
 		{
 			"big",
 			Connection{

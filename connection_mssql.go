@@ -53,6 +53,14 @@ func (c Connection) mssqlString() string {
 		}
 	}
 
+	if c.TrustServerCertificate != nil {
+		if *c.TrustServerCertificate {
+			query.Add("TrustServerCertificate", "true")
+		} else {
+			query.Add("TrustServerCertificate", "false")
+		}
+	}
+
 	// TODO apply any parameters
 	u := &url.URL{
 		Scheme:   "sqlserver",

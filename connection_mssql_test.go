@@ -35,6 +35,8 @@ func TestMSSQLString(t *testing.T) {
 		{"encrypt-mandatory", Connection{Encrypt: EncryptMandatory}, "sqlserver://localhost?encrypt=true"},
 		{"encrypt-other", Connection{Encrypt: "other"}, "sqlserver://localhost?encrypt=other"},
 		{"encrypt-other", Connection{Encrypt: "optional"}, "sqlserver://localhost?encrypt=optional"},
+		{"trust-true", Connection{TrustServerCertificate: new(true)}, "sqlserver://localhost?TrustServerCertificate=true"},
+		{"trust-false", Connection{TrustServerCertificate: new(false)}, "sqlserver://localhost?TrustServerCertificate=false"},
 		{
 			"big",
 			Connection{

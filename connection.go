@@ -15,17 +15,18 @@ import (
 type Connection struct {
 	// Driver sets the GO driver that will be used.
 	// Leaving this blank defaults to DriverMSSQL (the native GO driver).
-	Driver         string
-	Protocol       string
-	FQDN           string
-	User           string
-	Password       string
-	Database       string
-	Application    string
-	DialTimeout    int
-	ConnectTimeout int
-	ODBCDriver     string
-	Encrypt        string
+	Driver                 string
+	Protocol               string
+	FQDN                   string
+	User                   string
+	Password               string
+	Database               string
+	Application            string
+	DialTimeout            int
+	ConnectTimeout         int
+	ODBCDriver             string
+	Encrypt                string
+	TrustServerCertificate *bool
 }
 
 // NewConnection returns a connection with sane defaults.

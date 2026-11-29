@@ -65,6 +65,14 @@ func (c Connection) odbcString() string {
 		str += fmt.Sprintf("Encrypt=%s; ", c.Encrypt)
 	}
 
+	if c.TrustServerCertificate != nil {
+		if *c.TrustServerCertificate {
+			str += "TrustServerCertificate=Yes; "
+		} else {
+			str += "TrustServerCertificate=No; "
+		}
+	}
+
 	return strings.TrimSpace(str)
 }
 
