@@ -4,6 +4,7 @@
 * The module path is now `github.com/billgraziano/mssqlh/v3`
 * ODBC connection strings are better escaped
 * Improve Host, IP, and Port parsing
+* Handle connections with a password but not user in more cases. In older drivers, this will fall back to a trusted connection.
 
 
 ## Version 2.1

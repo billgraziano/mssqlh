@@ -105,12 +105,19 @@ func (c Connection) Redacted(n int) string {
 // ErrInvalidServer is returned by Open if the server name can't be parsed
 var ErrInvalidServer = errors.New("invalid server name")
 
+// ErrMissingUser is returned by Open if a password is set without a user
+var ErrMissingUser = errors.New("password set without a user")
+
 // Open connects to the SQL Server.  It returns ErrInvalidServer
-// if the server name can't be parsed.
+// if the server name can't be parsed and ErrMissingUser if a
+// password is set without a user.
 func (c Connection) Open() (*sql.DB, error) {
 	c.setDefaults()
 	if _, _, _, ok := splitServer(c.FQDN); !ok {
 		return nil, errors.Wrapf(ErrInvalidServer, "%q", c.FQDN)
+	}
+	if c.User == "" && c.Password != "" {
+		return nil, ErrMissingUser
 	}
 	return sql.Open(c.Driver, c.String())
 }

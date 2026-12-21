@@ -194,3 +194,27 @@ func TestIPv6Strings(t *testing.T) {
 		assert.Equal(tc.odbc, c.String(), tc.in)
 	}
 }
+
+// TestPasswordWithoutUser checks that a password without a user never
+// falls back to a trusted connection.
+func TestPasswordWithoutUser(t *testing.T) {
+	assert := assert.New(t)
+	mock = true
+	c := Connection{Password: "pass"}
+	assert.Equal("sqlserver://:pass@localhost", c.String())
+	db, err := c.Open()
+	assert.Nil(db)
+	assert.ErrorIs(err, ErrMissingUser)
+
+	c.Driver = DriverODBC
+	c.ODBCDriver = "SQL Server"
+	assert.Equal("Driver={SQL Server}; Server=localhost; UID=; PWD=pass;", c.String())
+	assert.Equal("Driver={SQL Server}; Server=localhost; UID=; PWD=redacted;", c.Redacted(0))
+	db, err = c.Open()
+	assert.Nil(db)
+	assert.ErrorIs(err, ErrMissingUser)
+
+	// no user and no password is still a trusted connection
+	c.Password = ""
+	assert.Equal("Driver={SQL Server}; Server=localhost; Trusted_Connection=Yes;", c.String())
+}

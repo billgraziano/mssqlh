@@ -29,7 +29,10 @@ func (c Connection) odbcString() string {
 	}
 	str += fmt.Sprintf("Server=%s; ", odbcQuote(server))
 
-	if c.User == "" {
+	// Only use a trusted connection if there is no user and no password.
+	// A password without a user is a mistake.  It must not silently
+	// connect as the Windows account instead.
+	if c.User == "" && c.Password == "" {
 		str += "Trusted_Connection=Yes; "
 	} else {
 		str += fmt.Sprintf("UID=%s; PWD=%s; ", odbcQuote(c.User), odbcQuote(c.Password))
