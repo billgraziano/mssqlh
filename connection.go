@@ -3,6 +3,7 @@ package mssqlh
 import (
 	"database/sql"
 	"fmt"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -101,9 +102,16 @@ func (c Connection) Redacted(n int) string {
 	return c.String()
 }
 
-// Open connects to the SQL Server
+// ErrInvalidServer is returned by Open if the server name can't be parsed
+var ErrInvalidServer = errors.New("invalid server name")
+
+// Open connects to the SQL Server.  It returns ErrInvalidServer
+// if the server name can't be parsed.
 func (c Connection) Open() (*sql.DB, error) {
 	c.setDefaults()
+	if _, _, _, ok := splitServer(c.FQDN); !ok {
+		return nil, errors.Wrapf(ErrInvalidServer, "%q", c.FQDN)
+	}
 	return sql.Open(c.Driver, c.String())
 }
 
@@ -147,13 +155,15 @@ func (c *Connection) setDefaults() {
 	if c.Driver == "" {
 		c.Driver = DriverMSSQL
 	}
-	if c.FQDN == "" {
-		c.FQDN = "localhost"
-	}
 	protocol, server := StripProtocol(c.FQDN)
 	if protocol != "" {
 		c.Protocol = protocol
 		c.FQDN = server
+	}
+	// default the host after the protocol is removed so that
+	// "tcp:" is the same as "tcp:localhost"
+	if c.FQDN == "" {
+		c.FQDN = "localhost"
 	}
 	// a whitespace-only Encrypt is treated as not set for all drivers
 	c.Encrypt = strings.TrimSpace(c.Encrypt)
@@ -168,33 +178,87 @@ func exeName() (string, error) {
 	return filepath.Base(exe), nil
 }
 
-// parse FQDN splits a host\instance with optional port and protocol
+// parseFQDN splits a server name into its protocol, host, instance and port.
+// It accepts host, host\instance, host:port, host,port, host\instance:port
+// and host\instance,port, each with an optional protocol prefix.
+//
+// The host can be an IPv6 address.  A bare address takes a port after a
+// comma (::1,1433).  Put the address in brackets to use a colon ([::1]:1433).
+// The host is returned without the brackets.
+//
+// If the name can't be parsed, the whole name is returned as the host with
+// no instance or port.  The connection then fails instead of going to a
+// host built from part of the name.
 func parseFQDN(s string) (protocol, host, instance string, port int) {
-	var err error
 	protocol, s = StripProtocol(s)
-	parts := strings.FieldsFunc(s, hostSplitter)
-	host = parts[0]
-	if len(parts) == 1 {
-		return protocol, host, "", 0
+	host, instance, port, ok := splitServer(s)
+	if !ok {
+		return protocol, s, "", 0
 	}
-	if len(parts) == 2 {
-		port, err = strconv.Atoi(parts[1])
-		if err == nil {
-			return protocol, host, "", port
-		}
-		instance = parts[1]
-		return protocol, host, instance, 0
-	}
-	if len(parts) == 3 {
-		instance = parts[1]
-		port, _ = strconv.Atoi(parts[2])
-		return protocol, host, instance, port
-	}
-
 	return protocol, host, instance, port
 }
 
-// hostSplitter splits a string on :,\ and is used to split FQDN names
-func hostSplitter(r rune) bool {
-	return r == ':' || r == ',' || r == '\\'
+// splitServer splits host[\instance][:port|,port].  It returns false
+// if the name doesn't match that format.
+func splitServer(s string) (host, instance string, port int, ok bool) {
+	var rest string
+	if strings.HasPrefix(s, "[") {
+		// [IPv6 address]
+		end := strings.IndexByte(s, ']')
+		if end < 0 || !isIPv6(s[1:end]) {
+			return "", "", 0, false
+		}
+		host, rest = s[1:end], s[end+1:]
+	} else {
+		// a bare IPv6 address runs up to the instance or a comma
+		end := indexAnyOrEnd(s, `\,`)
+		if strings.Count(s[:end], ":") >= 2 {
+			if !isIPv6(s[:end]) {
+				return "", "", 0, false
+			}
+		} else {
+			end = indexAnyOrEnd(s, `:,\`)
+		}
+		host, rest = s[:end], s[end:]
+	}
+	if host == "" {
+		return "", "", 0, false
+	}
+
+	if strings.HasPrefix(rest, `\`) {
+		rest = rest[1:]
+		end := indexAnyOrEnd(rest, ":,")
+		instance, rest = rest[:end], rest[end:]
+		if instance == "" || strings.Contains(instance, `\`) {
+			return "", "", 0, false
+		}
+	}
+
+	if rest != "" {
+		if rest[0] != ':' && rest[0] != ',' {
+			return "", "", 0, false
+		}
+		p, err := strconv.ParseUint(rest[1:], 10, 16)
+		if err != nil || p == 0 {
+			return "", "", 0, false
+		}
+		port = int(p)
+	}
+	return host, instance, port, true
+}
+
+// indexAnyOrEnd returns the index of the first character of s that is
+// in chars, or the length of s if there is none.
+func indexAnyOrEnd(s, chars string) int {
+	i := strings.IndexAny(s, chars)
+	if i < 0 {
+		return len(s)
+	}
+	return i
+}
+
+// isIPv6 tests if a string is an IPv6 address without brackets
+func isIPv6(s string) bool {
+	addr, err := netip.ParseAddr(s)
+	return err == nil && addr.Is6()
 }

@@ -64,7 +64,7 @@ func (c Connection) mssqlString() string {
 	// TODO apply any parameters
 	u := &url.URL{
 		Scheme:   "sqlserver",
-		Host:     hostPortString(c.Computer(), c.Port()),
+		Host:     mssqlHost(c.Computer(), c.Instance(), c.Port()),
 		Path:     c.Instance(),
 		RawQuery: query.Encode(),
 	}
@@ -73,6 +73,21 @@ func (c Connection) mssqlString() string {
 	}
 
 	return u.String()
+}
+
+// mssqlHost returns the host and port for the URL of a GO MSSQL connection.
+// An IPv6 address is placed in brackets.
+func mssqlHost(host, instance string, port int) string {
+	if !isIPv6(host) {
+		return hostPortString(host, port)
+	}
+	// The driver only reads a bracketed address correctly when a port
+	// follows it.  The default instance listens on 1433.  A named
+	// instance has no fixed port so one can't be added for it.
+	if port == 0 && instance == "" {
+		port = 1433
+	}
+	return hostPortString("["+host+"]", port)
 }
 
 // hostPortString converts a host and port into host:port format

@@ -3,6 +3,7 @@
 ## Version 3
 * The module path is now `github.com/billgraziano/mssqlh/v3`
 * ODBC connection strings are better escaped
+* Improve Host, IP, and Port parsing
 
 
 ## Version 2.1
