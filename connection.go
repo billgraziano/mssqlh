@@ -155,6 +155,8 @@ func (c *Connection) setDefaults() {
 		c.Protocol = protocol
 		c.FQDN = server
 	}
+	// a whitespace-only Encrypt is treated as not set for all drivers
+	c.Encrypt = strings.TrimSpace(c.Encrypt)
 }
 
 // exeName gets the default app name which is the executable name

@@ -8,7 +8,7 @@
 	_ "github.com/microsoft/go-mssqldb/sharedmemory"
 	```
 * Update GO version and dependencies
-* Add Trust Server Certificate property
+* Add `TrustServerCertificate` as an optional property
 
 ## Version 2
 Starting in version 2.0

@@ -16,5 +16,6 @@
 
 *.cmd
 
-deploy/ 
+deploy/
+.vscode/settings.json
 
