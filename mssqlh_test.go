@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/billgraziano/mssqlh/v2/odbch"
+	"github.com/billgraziano/mssqlh/v3/odbch"
 
-	"github.com/billgraziano/mssqlh/v2"
+	"github.com/billgraziano/mssqlh/v3"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 

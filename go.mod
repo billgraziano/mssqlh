@@ -1,4 +1,4 @@
-module github.com/billgraziano/mssqlh/v2
+module github.com/billgraziano/mssqlh/v3
 
 go 1.26.0
 

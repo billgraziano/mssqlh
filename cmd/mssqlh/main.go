@@ -6,7 +6,7 @@ import (
 	"log"
 
 	_ "github.com/alexbrainman/odbc"
-	"github.com/billgraziano/mssqlh/v2"
+	"github.com/billgraziano/mssqlh/v3"
 	_ "github.com/microsoft/go-mssqldb"
 	_ "github.com/microsoft/go-mssqldb/namedpipe"
 	_ "github.com/microsoft/go-mssqldb/sharedmemory"

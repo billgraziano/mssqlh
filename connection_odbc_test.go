@@ -3,7 +3,7 @@ package mssqlh
 import (
 	"testing"
 
-	"github.com/billgraziano/mssqlh/v2/odbch"
+	"github.com/billgraziano/mssqlh/v3/odbch"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -84,5 +84,70 @@ func TestODBC18RequiresEncrypt(t *testing.T) {
 
 		actual := v.in.String()
 		assert.Equal(v.expected, actual, v.name)
+	}
+}
+
+func TestODBCQuote(t *testing.T) {
+	assert := assert.New(t)
+	var tests = []struct {
+		in       string
+		expected string
+	}{
+		{"", ""},
+		{"plain", "plain"},
+		{"host\\instance,1433", "host\\instance,1433"},
+		{"tcp:host", "tcp:host"},
+		{"a b", "a b"},
+		{"a=b", "a=b"},
+		{"a;b", "{a;b}"},
+		{"{abc", "{{abc}"},
+		{"a}b", "{a}}b}"},
+		{"}", "{}}}"},
+		{" lead", "{ lead}"},
+		{"trail ", "{trail }"},
+		{"x; Server=evil", "{x; Server=evil}"},
+		{"x}; Server=evil", "{x}}; Server=evil}"},
+	}
+	for _, tc := range tests {
+		assert.Equal(tc.expected, odbcQuote(tc.in), tc.in)
+	}
+}
+
+// TestODBCInjection checks that a value can't end its attribute early
+// and add attributes of its own.
+func TestODBCInjection(t *testing.T) {
+	assert := assert.New(t)
+	mock = true
+	base := Connection{Driver: DriverODBC, ODBCDriver: odbch.ODBC17, FQDN: "db1", User: "app", Password: "pw"}
+	var tests = []struct {
+		name     string
+		change   func(c *Connection)
+		expected string
+	}{
+		{"password", func(c *Connection) { c.Password = "x; TrustServerCertificate=Yes; Server=evil" },
+			"Driver={ODBC Driver 17 for SQL Server}; Server=db1; UID=app; PWD={x; TrustServerCertificate=Yes; Server=evil};"},
+		{"password-brace", func(c *Connection) { c.Password = "x}; Server=evil; PWD={y" },
+			"Driver={ODBC Driver 17 for SQL Server}; Server=db1; UID=app; PWD={x}}; Server=evil; PWD={y};"},
+		{"password-leading-brace", func(c *Connection) { c.Password = "{abc" },
+			"Driver={ODBC Driver 17 for SQL Server}; Server=db1; UID=app; PWD={{abc};"},
+		{"user", func(c *Connection) { c.User = "app; TrustServerCertificate=Yes" },
+			"Driver={ODBC Driver 17 for SQL Server}; Server=db1; UID={app; TrustServerCertificate=Yes}; PWD=pw;"},
+		{"database", func(c *Connection) { c.Database = "db; TrustServerCertificate=Yes" },
+			"Driver={ODBC Driver 17 for SQL Server}; Server=db1; UID=app; PWD=pw; Database={db; TrustServerCertificate=Yes};"},
+		{"application", func(c *Connection) { c.Application = "a; TrustServerCertificate=Yes" },
+			"Driver={ODBC Driver 17 for SQL Server}; Server=db1; UID=app; PWD=pw; App={a; TrustServerCertificate=Yes};"},
+		{"server", func(c *Connection) { c.FQDN = "db1; TrustServerCertificate=Yes" },
+			"Driver={ODBC Driver 17 for SQL Server}; Server={db1; TrustServerCertificate=Yes}; UID=app; PWD=pw;"},
+		{"protocol", func(c *Connection) { c.Protocol = "tcp:evil; X=" },
+			"Driver={ODBC Driver 17 for SQL Server}; Server={tcp:evil; X=:db1}; UID=app; PWD=pw;"},
+		{"encrypt", func(c *Connection) { c.Encrypt = "No; TrustServerCertificate=Yes" },
+			"Driver={ODBC Driver 17 for SQL Server}; Server=db1; UID=app; PWD=pw; Encrypt={No; TrustServerCertificate=Yes};"},
+		{"driver", func(c *Connection) { c.ODBCDriver = "x}; Server=evil; Driver={ODBC Driver 17 for SQL Server" },
+			"Driver={x; Server=evil; Driver={ODBC Driver 17 for SQL Server}; Server=db1; UID=app; PWD=pw;"},
+	}
+	for _, tc := range tests {
+		c := base
+		tc.change(&c)
+		assert.Equal(tc.expected, c.String(), tc.name)
 	}
 }

@@ -1,5 +1,10 @@
 # SQL Server Helper Library
 
+## Version 3
+* The module path is now `github.com/billgraziano/mssqlh/v3`
+* ODBC connection strings are better escaped
+
+
 ## Version 2.1
 * Support protocol prefix such as `tcp:server.domain.com`.  Supported protocols are `tcp`, `np` (named pipes), and `lpc` (shared memory).  The GO MSSQL driver defaults to TCP/IP.
 * If you want named pipes or shared memory, you must import packages to support them.  You should do this everywhere you import the GO MSSQL driver.
