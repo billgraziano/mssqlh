@@ -8,9 +8,9 @@ import (
 	"strings"
 
 	_ "github.com/alexbrainman/odbc"
+	"github.com/billgraziano/mssqlh/v3/sqlerr"
 	"github.com/fatih/color"
 	"github.com/jmoiron/sqlx"
-	mssql "github.com/microsoft/go-mssqldb"
 	"github.com/pkg/errors"
 )
 
@@ -47,7 +47,7 @@ func main() {
 
 		db, err := sqlx.Open("odbc", s)
 		if err != nil {
-			msg := sqlerror(err)
+			msg := sqlerr.Format(err)
 			fmt.Fprintf(color.Output, " ==> %s\n", red(msg))
 			continue
 		}
@@ -68,7 +68,7 @@ func main() {
 		spid := SPID{}
 		err = db.Get(&spid, stmt)
 		if err != nil {
-			msg := sqlerror(err)
+			msg := sqlerr.Format(err)
 			fmt.Fprintf(color.Output, " ==> %s\n", red(msg))
 			continue
 		}
@@ -80,16 +80,6 @@ func main() {
 			fmt.Fprintf(color.Output, " ==> %s\n", ntlm(msg))
 		}
 	}
-}
-
-// sqlerror formats a SQL Server error
-func sqlerror(err error) string {
-	e, ok := err.(mssql.Error)
-	if !ok {
-		return err.Error()
-	}
-	str := fmt.Sprintf("Error: %s (Msg %d, Level %d, State %d, Line %d)", e.Message, e.Number, e.Class, e.State, e.LineNo)
-	return str
 }
 
 // readfile returns a list of servers to test
