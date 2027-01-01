@@ -44,8 +44,9 @@ func (c Connection) mssqlString() string {
 		case EncryptNo:
 			query.Add("encrypt", "false")
 		case EncryptOptional:
+			query.Add("encrypt", "false")
 		case EncryptStrict:
-			query.Add("encrypt", "true")
+			query.Add("encrypt", "strict")
 		case EncryptYes:
 			query.Add("encrypt", "true")
 		default: // let the driver handle any errors
